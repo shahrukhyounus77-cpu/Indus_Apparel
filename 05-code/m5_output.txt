@@ -1,0 +1,50 @@
+STEP 0 Validation: exact 4.40%, simulated 4.66%, pass = True
+
+STEP 1 Base run (10,000 trials, seed 42, event off)
+Measure                       Option A  Option B
+Mean net profit                  16.66     17.49
+Standard deviation                5.39      9.39
+P5 (bad year)                     8.01      2.16
+Median                           16.54     17.44
+P95 (good year)                  25.75     33.15
+Chance of missing own plan       65.1%     68.7%
+Chance of a loss                  0.0%      2.9%
+Chance profit below 10           10.8%     21.2%
+Chance B beats A                           54.1%
+Average gain of B over A                    0.83
+
+STEP 2 Convergence (event off)
+  Trials  Mean A  Mean B   P5 A   P5 B  Miss A  Miss B    B>A
+   1,000   16.58   17.49   8.06   2.18   63.8%   69.5%  55.5%
+  10,000   16.66   17.49   8.01   2.16   65.1%   68.7%  54.1%
+ 100,000   16.72   17.57   8.09   2.39   64.5%   68.6%  54.5%
+
+STEP 3 Tornado (P10 to P90, others at plan)
+  Option A Sales                  swing  13.07   profit  11.98 to  25.05
+  Option A Variable cost ratio    swing   5.74   profit  20.26 to  14.52
+  Option A Fixed costs            swing   2.28   profit  18.97 to  16.69
+  Option B Sales                  swing  23.34   profit  10.18 to  33.52
+  Option B Variable cost ratio    swing   7.62   profit  23.41 to  15.79
+  Option B Fixed costs            swing   5.78   profit  22.60 to  16.81
+
+STEP 4 With the 15% buyer-loss event
+Measure                       Option A  Option B
+Mean net profit                  15.86     16.07
+Standard deviation                5.68      9.94
+P5 (bad year)                     6.48     -0.39
+Median                           15.84     16.06
+P95 (good year)                  25.28     32.50
+Chance of missing own plan       69.3%     72.5%
+Chance of a loss                  0.2%      5.4%
+Chance profit below 10           15.2%     26.7%
+Chance B beats A                           49.6%
+Average gain of B over A                    0.21
+Years in which the buyer left: 14.8% (theory 15%)
+
+STEP 5 Expected sales for a 90% chance of profit of at least 10
+  Option A: event off 120.9   event on 126.3
+  Option B: event off 131.8   event on 137.1
+
+C7-style checks (draw averages within 3 standard errors of theory): True
+
+Saved m5_results.json and m5_tornado.png
