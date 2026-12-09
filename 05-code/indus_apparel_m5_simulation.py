@@ -59,6 +59,9 @@ CONFIDENCE = 0.90                            # goal seek: 90% chance of reaching
 SALES_SD_SHARE = SALES_SD / SALES_MEAN       # 0.15: sd stays 15% of the mean when the mean moves (assumption A13)
 CONVERGENCE_SIZES = [1_000, 10_000, 100_000] # trial counts for the convergence check
 CHECK_ALLOWANCE = 3                          # a simulated figure may sit up to 3 standard errors from theory
+# Step 6 (added for the Milestone 6 memo): conditions that could change the recommendation
+CAP_FIXED_B = 38.0                           # a contract capping Option B fixed costs at the plan figure (overruns borne by supplier)
+CONDITION_SALES = [130.0, 135.0, 140.0]      # higher expected sales levels, e.g. backed by signed orders
 
 
 # -----------------------------------------------------------------------------
@@ -233,6 +236,40 @@ for opt in "AB":
     print(f"  Option {opt}: event off {goal_seek[f'{opt}_event_off']:.1f}   event on {goal_seek[f'{opt}_event_on']:.1f}")
 
 # =============================================================================
+# STEP 6. CONDITIONS FOR THE BOARD MEMO (Milestone 6)
+#   Same 10,000 draws again. Each scenario changes one thing and re-measures:
+#   - "buyer contract": the largest buyer is locked in, so the event is removed
+#   - "fixed-cost cap": Option B fixed costs cannot exceed 38 (=MIN(draw, 38))
+#   - higher expected sales (sd stays 15% of the mean, as in Step 5)
+#   Also: the expected sales at which B's AVERAGE gain over A is zero.
+# =============================================================================
+def scenario(expected_sales, event_on, cap_b=None):
+    s = expected_sales * (1 + SALES_SD_SHARE * surprise)             # sales column at this expected level
+    leaves = (d["event_u"] < LOSS_PROB) * event_on                   # same event draws as before
+    fix_b = d["fix_b"] if cap_b is None else np.minimum(d["fix_b"], cap_b)   # =MIN(fixed cost draw, cap)
+    a = net_profit(s, d["vc_a"], d["fix_a"], leaves)
+    b = net_profit(s, d["vc_b"], fix_b, leaves)
+    return {"mean_a": a.mean(), "mean_b": b.mean(), "avg_gain_b": (b - a).mean(), "b_beats_a": (b > a).mean(),
+            "loss_b": (b < LOSS_LINE).mean(), "weak_a": (a < WEAK_YEAR).mean(), "weak_b": (b < WEAK_YEAR).mean()}
+
+conditions = {
+    "As modelled (event on)": scenario(PLAN_SALES, 1),
+    "Buyer contract (event removed)": scenario(PLAN_SALES, 0),
+    "Fixed-cost cap at 38 (event on)": scenario(PLAN_SALES, 1, CAP_FIXED_B),
+    "Cap at 38 + buyer contract": scenario(PLAN_SALES, 0, CAP_FIXED_B),
+}
+for m in CONDITION_SALES:
+    conditions[f"Expected sales {m:.0f} (event on)"] = scenario(m, 1)
+breakeven_gain = {f"event_{'on' if e else 'off'}": brentq(lambda m: scenario(m, e)["avg_gain_b"], 60, 200)
+                  for e in (1, 0)}                                   # Goal Seek: B's average gain = 0
+print("\nSTEP 6 Conditions (10,000 trials, seed 42)")
+print(f"{'Scenario':<34}{'Gain B':>8}{'B>A':>7}{'Loss B':>8}{'<10 A':>7}{'<10 B':>7}")
+for k, v in conditions.items():
+    print(f"{k:<34}{v['avg_gain_b']:>8.2f}{v['b_beats_a']:>7.1%}{v['loss_b']:>8.1%}{v['weak_a']:>7.1%}{v['weak_b']:>7.1%}")
+print(f"Expected sales where B's average gain is zero: event on {breakeven_gain['event_on']:.1f}, "
+      f"event off {breakeven_gain['event_off']:.1f}")
+
+# =============================================================================
 # CHECKS: simulated draw averages match theory (= Summary tab check C7)
 # =============================================================================
 theory = {"sales": SALES_MEAN, "vc_a": (VCA_MIN + VCA_MAX) / 2, "vc_b": (VCB_MIN + VCB_MAX) / 2,
@@ -247,7 +284,7 @@ print("\nC7-style checks (draw averages within 3 standard errors of theory):", a
 # =============================================================================
 results = {"seed": SEED, "trials": TRIALS, "validation": {"exact": exact, "simulated": simulated, "pass": bool(validation_pass)},
            "base": base, "convergence": convergence, "tornado": tornado, "with_event": with_event,
-           "event_rate": event_rate, "goal_seek": goal_seek, "checks_pass": bool(all(checks.values()))}
+           "event_rate": event_rate, "goal_seek": goal_seek, "conditions": conditions, "breakeven_gain": breakeven_gain, "checks_pass": bool(all(checks.values()))}
 with open("m5_results.json", "w") as f:
     json.dump(results, f, indent=2, default=float)                   # like File > Save As for the results
 
